@@ -9,8 +9,8 @@ backend/vendor/
 
 # Config / secrets
 backend/config/config.php
-.env
 *.env
+.env
 
 # Logs / uploads
 backend/logs/

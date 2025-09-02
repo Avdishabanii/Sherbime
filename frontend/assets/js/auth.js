@@ -53,6 +53,7 @@ document.addEventListener("DOMContentLoaded", () => {
       submitBtn.disabled = true;
 
       try {
+        await App.getCsrfToken();
         const result = await App.login(credentials);
 
         if (result.success) {
@@ -102,8 +103,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (!App.validateRequired(userData.password)) {
         errors.password = "Fjalëkalimi është i detyrueshëm";
-      } else if (!App.validateMinLength(userData.password, 6)) {
-        errors.password = "Fjalëkalimi duhet të ketë të paktën 6 karaktere";
+      } else if (!App.validateMinLength(userData.password, 8)) {
+        errors.password = "Fjalëkalimi duhet të ketë të paktën 8 karaktere";
       }
 
       if (Object.keys(errors).length > 0) {
@@ -120,6 +121,7 @@ document.addEventListener("DOMContentLoaded", () => {
       submitBtn.disabled = true;
 
       try {
+        await App.getCsrfToken();
         const result = await App.register(userData);
 
         if (result.success) {
@@ -128,7 +130,16 @@ document.addEventListener("DOMContentLoaded", () => {
             window.location.href = "services.html";
           }, 1000);
         } else {
-          App.showFormErrors(result.errors);
+          if (result.errors) {
+            App.showFormErrors(result.errors);
+            if (result.errors.email) {
+              App.showFlash(result.errors.email, "error");
+            }
+          } else if (result.error) {
+            App.showFlash(result.error, "error");
+          } else {
+            App.showFlash("Ndodhi një gabim. Provo përsëri.", "error");
+          }
         }
       } catch (error) {
         App.showFlash("Ndodhi një gabim. Provo përsëri.", "error");

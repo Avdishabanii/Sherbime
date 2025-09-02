@@ -69,44 +69,43 @@
     tbody.innerHTML = myServices
       .map((service) => {
         const desc = service.description || "";
-        const category = service.category_name || service.category || "N/A";
+        const category = service.category || service.category_name || "N/A";
         return `
-        <tr>
-          <td>
-            <strong>${App.escapeHtml(service.title)}</strong>
-            <div style="font-size: .875rem; color: var(--text-muted); margin-top: .25rem;">
-              ${App.escapeHtml(desc.substring(0, 100))}${
+    <tr>
+      <td>
+        <strong>${App.escapeHtml(service.title)}</strong>
+        <div style="font-size:.875rem;color:var(--text-muted);margin-top:.25rem;">
+          ${App.escapeHtml(desc.substring(0, 100))}${
           desc.length > 100 ? "..." : ""
         }
-            </div>
-          </td>
-          <td>${App.escapeHtml(category)}</td>
-          <td>${App.escapeHtml(service.city)}</td>
-          <td>${App.formatPrice(service.price_min, service.price_max)}</td>
-          <td>
-            <span class="status-badge ${
-              service.is_active ? "status-active" : "status-inactive"
-            }">
-              ${service.is_active ? "Aktiv" : "Joaktiv"}
-            </span>
-          </td>
-          <td>
-            <div class="service-actions">
-              <a href="service-detail.html?id=${
-                service.id
-              }" class="btn btn-outline">Shiko</a>
-              <a href="create-service.html?id=${
-                service.id
-              }" class="btn btn-primary">Ndrysho</a>
-              <button class="btn btn-danger" onclick="confirmDelete(${
-                service.id
-              }, '${App.escapeHtml(service.title)}')">
-                Fshi
-              </button>
-            </div>
-          </td>
-        </tr>
-      `;
+        </div>
+      </td>
+      <td>${App.escapeHtml(category)}</td>
+      <td>${App.escapeHtml(service.city || "")}</td>
+      <td>${App.formatPrice(service.price_min, service.price_max)}</td>
+      <td>
+        <span class="status-badge ${
+          service.is_active ? "status-active" : "status-inactive"
+        }">
+          ${service.is_active ? "Aktiv" : "Joaktiv"}
+        </span>
+      </td>
+      <td>
+        <div class="service-actions">
+          <a href="service-detail.html?id=${
+            service.id
+          }" class="btn btn-outline">Shiko</a>
+          <a href="create-service.html?id=${
+            service.id
+          }" class="btn btn-primary">Ndrysho</a>
+          <button class="btn btn-danger js-delete" data-id="${
+            service.id
+          }" data-title="${App.escapeHtml(service.title)}">
+            Fshi
+          </button>
+        </div>
+      </td>
+    </tr>`;
       })
       .join("");
   }
@@ -131,6 +130,15 @@
         if (e.target === modal) hideDeleteModal();
       });
     }
+
+    // 🔽 Add this once to handle all delete buttons
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest(".js-delete");
+      if (!btn) return;
+      const id = Number(btn.dataset.id);
+      const title = btn.dataset.title || "";
+      confirmDelete(id, title);
+    });
   }
 
   // Show delete confirmation modal

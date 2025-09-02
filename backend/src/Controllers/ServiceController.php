@@ -3,108 +3,203 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../Db.php';
 require_once __DIR__ . '/../Helpers/Csrf.php';
+require_once __DIR__ . '/../Helpers/Response.php';
 require_once __DIR__ . '/../Models/Service.php';
 require_once __DIR__ . '/../Models/Category.php';
 
-
-class ServiceController {
-
-private function requireAuthJson(): array {
-    header('Content-Type: application/json; charset=utf-8');
-    $u = $_SESSION['user'] ?? null;
-    if (!$u) { http_response_code(401); echo json_encode(['error'=>'unauthorized']); exit; }
-    return $u;
+function _req_json_cached(): array {
+    static $cache = null;
+    if ($cache === null) {
+        $raw = file_get_contents('php://input');
+        $cache = $raw !== false ? (json_decode($raw, true) ?: []) : [];
+    }
+    return $cache;
+}
+function _csrf_from_request(): string {
+    $hdr  = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+    $json = _req_json_cached();
+    $post = $_POST['csrf'] ?? '';
+    return $hdr ?: ($json['csrf'] ?? $post ?? '');
+}
+function _require_csrf_or_403(): void {
+    $tok = _csrf_from_request();
+    if (!Csrf::check($tok)) {
+        http_response_code(403);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['success' => false, 'error' => 'Invalid CSRF token']);
+        exit;
+    }
 }
 
-public function apiCategories(array $ctx): void {
-    header('Content-Type: application/json; charset=utf-8');
-    echo json_encode(['categories' => Category::all()]);
-}
 
-public function apiList(array $ctx): void {
-    header('Content-Type: application/json; charset=utf-8');
-    // frontend sends ?query=&category_id=&city=&price_min=&price_max=
-    $categoryId = isset($_GET['category_id']) ? (int)$_GET['category_id'] : null;
-    $city  = trim($_GET['city']  ?? '');
-    $q     = trim($_GET['query'] ?? '');
-    $services = Service::search($categoryId, $city, $q);
-    echo json_encode(['services' => $services]);
-}
+use Helpers\Response;
 
-public function apiMine(array $ctx): void {
-    header('Content-Type: application/json; charset=utf-8');
-    $u = $this->requireAuthJson();
-    echo json_encode(['services' => Service::byProvider((int)$u['id'])]);
-}
+class ServiceController
+{
+    /* ---- Small helpers ---- */
+    private function requireAuth(): array {
+        $u = $_SESSION['user'] ?? null;
+        if (!$u) Response::error('Unauthorized', 401);
+        return $u;
+    }
+    private function requireCsrf(): void {
+        $token = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+        if (!Csrf::check($token)) Response::error('Invalid CSRF token', 403);
+    }
 
-public function apiShow(array $ctx): void {
-    header('Content-Type: application/json; charset=utf-8');
-    $id = (int)($ctx['params']['id'] ?? 0);
-    $svc = $id > 0 ? Service::find($id) : null;
-    if (!$svc) { http_response_code(404); echo json_encode(['error'=>'not_found']); return; }
-    echo json_encode(['service' => $svc]);
-}
-
-public function apiCreate(array $ctx): void {
-    header('Content-Type: application/json; charset=utf-8');
-    $u = $this->requireAuthJson();
-    $data = json_decode(file_get_contents('php://input'), true) ?? [];
-
-    foreach (['title','description','city','category_id'] as $f) {
-        if (!isset($data[$f]) || trim((string)$data[$f])==='') {
-            http_response_code(400);
-            echo json_encode(['success'=>false,'errors'=>[$f=>'Required']]);
-            return;
+    /* ---- Categories ---- */
+    public function apiCategories(array $ctx): void {
+        try {
+            Response::success(['categories' => Category::all()]);
+        } catch (\Throwable) {
+            Response::error('Server error', 500);
         }
     }
-    if (isset($data['price_min'],$data['price_max']) && $data['price_max'] < $data['price_min']) {
-        echo json_encode(['success'=>false,'errors'=>['price_max'=>'Must be ≥ price_min']]);
-        return;
+
+    /* ---- Public list & show ---- */
+    public function apiList(array $ctx): void {
+        try {
+            $categoryId = isset($_GET['category_id']) ? (int)$_GET['category_id'] : null;
+            $city  = trim((string)($_GET['city']  ?? ''));
+            $q     = trim((string)($_GET['query'] ?? ''));
+            $services = Service::search($categoryId, $city, $q);
+            Response::success(['services' => $services]);
+        } catch (\Throwable) {
+            Response::error('Server error', 500);
+        }
     }
 
-    $data['provider_id'] = (int)$u['id'];
-    $data['is_active']   = 1;
-    Service::create($data);
-    echo json_encode(['success'=>true]);
-}
+    public function apiShow(array $ctx): void {
+        $id = (int)($ctx['params']['id'] ?? 0);
+        if ($id <= 0) Response::json(['success'=>false,'errors'=>['id'=>'Invalid id']], 400);
 
-public function apiUpdate(array $ctx): void {
-    header('Content-Type: application/json; charset=utf-8');
-    $u = $this->requireAuthJson();
-    $id  = (int)($ctx['params']['id'] ?? 0);
-    $svc = Service::find($id);
-    if (!$svc || (int)$svc['provider_id'] !== (int)$u['id']) {
-        http_response_code(403); echo json_encode(['error'=>'forbidden']); return;
+        try {
+            $svc = Service::find($id);
+            if (!$svc) Response::error('Not found', 404);
+            Response::success(['service' => $svc]);
+        } catch (\Throwable) {
+            Response::error('Server error', 500);
+        }
     }
 
-    $data = json_decode(file_get_contents('php://input'), true) ?? [];
-    Service::update($id, [
-        'category_id' => (int)($data['category_id'] ?? 0),
-        'title'       => trim($data['title'] ?? ''),
-        'description' => trim($data['description'] ?? ''),
-        'city'        => trim($data['city'] ?? ''),
-        'price_min'   => $data['price_min'] !== '' ? (float)$data['price_min'] : null,
-        'price_max'   => $data['price_max'] !== '' ? (float)$data['price_max'] : null,
-    ]);
-    echo json_encode(['success'=>true]);
-}
-
-public function apiDelete(array $ctx): void {
-    header('Content-Type: application/json; charset=utf-8');
-    $u = $this->requireAuthJson();
-    $id  = (int)($ctx['params']['id'] ?? 0);
-    $svc = Service::find($id);
-    if (!$svc || (int)$svc['provider_id'] !== (int)$u['id']) {
-        http_response_code(403); echo json_encode(['error'=>'forbidden']); return;
+    /* ---- Authenticated mutations ---- */
+    public function apiMine(array $ctx): void {
+        $u = $this->requireAuth();
+        try {
+            Response::success(['services' => Service::byProvider((int)$u['id'])]);
+        } catch (\Throwable) {
+            Response::error('Server error', 500);
+        }
     }
-    Service::delete($id);
-    echo json_encode(['success'=>true]);
-}
 
+    public function apiCreate(array $ctx): void {
+        $u = $this->requireAuth();
+        $this->requireCsrf();
 
+        $d = json_decode(file_get_contents('php://input'), true) ?? [];
+        $title       = trim((string)($d['title'] ?? ''));
+        $description = trim((string)($d['description'] ?? ''));
+        $city        = trim((string)($d['city'] ?? ''));
+        $category_id = (int)($d['category_id'] ?? 0);
+        $price_min   = isset($d['price_min']) && $d['price_min'] !== '' ? (float)$d['price_min'] : null;
+        $price_max   = isset($d['price_max']) && $d['price_max'] !== '' ? (float)$d['price_max'] : null;
 
-private function redirect(string $path): void {
-    header('Location: index.php?route=' . rawurlencode('/' . ltrim($path, '/')));
-    exit;
-}
+        $errors = [];
+        if ($title === '')        $errors['title'] = 'Required';
+        if ($description === '')  $errors['description'] = 'Required';
+        if ($city === '')         $errors['city'] = 'Required';
+        if ($category_id <= 0)    $errors['category_id'] = 'Required';
+        if (strlen($title) > 200) $errors['title'] = 'Too long (max 200)';
+        if (strlen($city) > 100)  $errors['city']  = 'Too long (max 100)';
+        if ($price_min !== null && $price_min < 0) $errors['price_min'] = 'Must be ≥ 0';
+        if ($price_max !== null && $price_max < 0) $errors['price_max'] = 'Must be ≥ 0';
+        if ($price_min !== null && $price_max !== null && $price_max < $price_min) $errors['price_max'] = 'Must be ≥ price_min';
+        if ($category_id > 0 && !Category::find($category_id)) $errors['category_id'] = 'Invalid category';
+
+        if ($errors) Response::json(['success'=>false,'errors'=>$errors], 400);
+
+        try {
+            $id = Service::create([
+                'provider_id' => (int)$u['id'],
+                'category_id' => $category_id,
+                'title'       => $title,
+                'description' => $description,
+                'city'        => $city,
+                'price_min'   => $price_min,
+                'price_max'   => $price_max,
+                'is_active'   => 1,
+            ]);
+            Response::success(['id' => $id], 201);
+        } catch (\Throwable) {
+            Response::error('Server error', 500);
+        }
+    }
+
+    public function apiUpdate(array $ctx): void {
+        $u = $this->requireAuth();
+        $this->requireCsrf();
+
+        $id = (int)($ctx['params']['id'] ?? 0);
+        if ($id <= 0) Response::json(['success'=>false,'errors'=>['id'=>'Invalid id']], 400);
+
+        try {
+            $svc = Service::find($id);
+            if (!$svc) Response::error('Not found', 404);
+            if ((int)$svc['provider_id'] !== (int)$u['id']) Response::error('Forbidden', 403);
+
+            $d = json_decode(file_get_contents('php://input'), true) ?? [];
+            $category_id = (int)($d['category_id'] ?? 0);
+            $title       = trim((string)($d['title'] ?? ''));
+            $description = trim((string)($d['description'] ?? ''));
+            $city        = trim((string)($d['city'] ?? ''));
+            $price_min   = isset($d['price_min']) && $d['price_min'] !== '' ? (float)$d['price_min'] : null;
+            $price_max   = isset($d['price_max']) && $d['price_max'] !== '' ? (float)$d['price_max'] : null;
+
+            $errors = [];
+            if ($category_id <= 0) $errors['category_id'] = 'Required';
+            if ($title === '')     $errors['title'] = 'Required';
+            if ($description === '') $errors['description'] = 'Required';
+            if ($city === '')      $errors['city'] = 'Required';
+            if (strlen($title) > 200) $errors['title'] = 'Too long (max 200)';
+            if (strlen($city) > 100)  $errors['city']  = 'Too long (max 100)';
+            if ($price_min !== null && $price_min < 0) $errors['price_min'] = 'Must be ≥ 0';
+            if ($price_max !== null && $price_max < 0) $errors['price_max'] = 'Must be ≥ 0';
+            if ($price_min !== null && $price_max !== null && $price_max < $price_min) $errors['price_max'] = 'Must be ≥ price_min';
+            if ($category_id > 0 && !Category::find($category_id)) $errors['category_id'] = 'Invalid category';
+
+            if ($errors) Response::json(['success'=>false,'errors'=>$errors], 400);
+
+            Service::update($id, [
+                'category_id' => $category_id,
+                'title'       => $title,
+                'description' => $description,
+                'city'        => $city,
+                'price_min'   => $price_min,
+                'price_max'   => $price_max,
+            ]);
+
+            Response::success();
+        } catch (\Throwable) {
+            Response::error('Server error', 500);
+        }
+    }
+
+    public function apiDelete(array $ctx): void {
+        $u = $this->requireAuth();
+        $this->requireCsrf();
+
+        $id = (int)($ctx['params']['id'] ?? 0);
+        if ($id <= 0) Response::json(['success'=>false,'errors'=>['id'=>'Invalid id']], 400);
+
+        try {
+            $svc = Service::find($id);
+            if (!$svc) Response::error('Not found', 404);
+            if ((int)$svc['provider_id'] !== (int)$u['id']) Response::error('Forbidden', 403);
+
+            Service::delete($id);
+            Response::success();
+        } catch (\Throwable) {
+            Response::error('Server error', 500);
+        }
+    }
 }

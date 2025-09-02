@@ -11,24 +11,30 @@
   let categories = [];
   let isEditing = false;
   let serviceId = null;
+  let submitting = false;
 
-  document.addEventListener("DOMContentLoaded", () => {
+  document.addEventListener("DOMContentLoaded", async () => {
     // Require auth
     if (!App.user) {
       window.location.href = "login.html";
       return;
     }
 
-    loadCategories();
     initializeForm();
+
+    // Ensure CSRF token ready
+    await App.getCsrfToken();
+
+    // Load categories first so dropdown is ready
+    await loadCategories();
 
     // Editing mode?
     const urlParams = new URLSearchParams(window.location.search);
     serviceId = urlParams.get("id");
     if (serviceId) {
       isEditing = true;
-      loadServiceForEdit(serviceId);
       updateFormForEdit();
+      await loadServiceForEdit(serviceId);
     }
   });
 
@@ -51,13 +57,17 @@
     const categorySelect = document.getElementById("category_id");
     if (!categorySelect) return;
 
+    const selectedId = categorySelect.value; // preserve pre-set selection
     categorySelect.innerHTML = '<option value="">Zgjidh kategorinë</option>';
+
     categories.forEach((category) => {
       const option = document.createElement("option");
-      option.value = category.id;
+      option.value = String(category.id);
       option.textContent = category.name;
       categorySelect.appendChild(option);
     });
+
+    if (selectedId) categorySelect.value = String(selectedId);
   }
 
   // Load service data for editing
@@ -99,7 +109,10 @@
     fields.forEach((field) => {
       const input = form.querySelector(`[name="${field}"]`);
       if (input && service[field] !== undefined && service[field] !== null) {
-        input.value = service[field];
+        input.value =
+          field === "category_id"
+            ? String(service[field])
+            : String(service[field]);
       }
     });
   }
@@ -117,20 +130,29 @@
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (submitting) return;
+      submitting = true;
 
       const formData = new FormData(form);
       const serviceData = {
-        title: formData.get("title"),
-        category_id: formData.get("category_id"),
-        description: formData.get("description"),
-        city: formData.get("city"),
-        price_min: formData.get("price_min"),
-        price_max: formData.get("price_max"),
+        title: String(formData.get("title") || "").trim(),
+        category_id: Number(formData.get("category_id") || 0),
+        description: String(formData.get("description") || "").trim(),
+        city: String(formData.get("city") || "").trim(),
+        price_min:
+          formData.get("price_min") === ""
+            ? null
+            : Number(formData.get("price_min")),
+        price_max:
+          formData.get("price_max") === ""
+            ? null
+            : Number(formData.get("price_max")),
       };
 
       const errors = validateServiceData(serviceData);
       if (Object.keys(errors).length > 0) {
         App.showFormErrors(errors);
+        submitting = false;
         return;
       }
       App.clearFormErrors();
@@ -162,6 +184,7 @@
         console.error("Create/update service error:", err);
         App.showFlash("Ndodhi një gabim. Provo përsëri.", "error");
       } finally {
+        submitting = false;
         submitBtn.textContent = originalText;
         submitBtn.disabled = false;
       }
@@ -177,36 +200,44 @@
 
   function validateServiceData(data) {
     const errors = {};
+
     if (!App.validateRequired(data.title)) {
       errors.title = "Titulli është i detyrueshëm";
     } else if (data.title.length < 5) {
       errors.title = "Titulli duhet të ketë të paktën 5 karaktere";
+    } else if (data.title.length > 200) {
+      errors.title = "Titulli nuk mund të kalojë 200 karaktere";
     }
-    if (!App.validateRequired(data.category_id))
+
+    if (!data.category_id || Number.isNaN(data.category_id)) {
       errors.category_id = "Kategoria është e detyrueshme";
+    }
+
     if (!App.validateRequired(data.description)) {
       errors.description = "Përshkrimi është i detyrueshëm";
     } else if (data.description.length < 20) {
       errors.description = "Përshkrimi duhet të ketë të paktën 20 karaktere";
     }
-    if (!App.validateRequired(data.city))
+
+    if (!App.validateRequired(data.city)) {
       errors.city = "Qyteti është i detyrueshëm";
+    } else if (data.city.length > 100) {
+      errors.city = "Qyteti nuk mund të kalojë 100 karaktere";
+    }
 
-    const priceMin = Number.parseFloat(data.price_min);
-    const priceMax = Number.parseFloat(data.price_max);
-    if (data.price_min && isNaN(priceMin))
-      errors.price_min = "Çmimi minimal duhet të jetë numër";
-    else if (priceMin < 0)
-      errors.price_min = "Çmimi minimal nuk mund të jetë negativ";
+    const priceMin = data.price_min;
+    const priceMax = data.price_max;
 
-    if (data.price_max && isNaN(priceMax))
-      errors.price_max = "Çmimi maksimal duhet të jetë numër";
-    else if (priceMax < 0)
-      errors.price_max = "Çmimi maksimal nuk mund të jetë negativ";
-
-    if (!isNaN(priceMin) && !isNaN(priceMax) && priceMin > priceMax) {
+    if (priceMin !== null && (Number.isNaN(priceMin) || priceMin < 0)) {
+      errors.price_min = "Çmimi minimal duhet të jetë numër ≥ 0";
+    }
+    if (priceMax !== null && (Number.isNaN(priceMax) || priceMax < 0)) {
+      errors.price_max = "Çmimi maksimal duhet të jetë numër ≥ 0";
+    }
+    if (priceMin !== null && priceMax !== null && priceMin > priceMax) {
       errors.price_max = "Çmimi maksimal duhet të jetë më i madh se minimali";
     }
+
     return errors;
   }
 

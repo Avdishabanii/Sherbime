@@ -42,20 +42,6 @@ $router = new Router(__DIR__ . '/../src/Controllers');
 
 $router->get('/', ['HomeController', 'index']);
 
-/* Auth */
-$router->get('/login',    ['AuthController', 'showLogin']);
-$router->post('/login',   ['AuthController', 'login']);
-$router->get('/register', ['AuthController', 'showRegister']);
-$router->post('/register',['AuthController', 'register']);
-$router->post('/logout',  ['AuthController', 'logout']);
-$router->get('/services',        ['ServiceController', 'index']);
-$router->get('/services/create', ['ServiceController', 'create']);
-$router->post('/services',       ['ServiceController', 'store']);
-$router->get('/services/mine',   ['ServiceController', 'mine']);
-$router->get('/services/{id}',   ['ServiceController', 'show']);
-$router->get('/services/{id}/edit',   ['ServiceController','edit']);
-$router->post('/services/{id}/update',['ServiceController','update']);
-$router->post('/services/{id}/delete',['ServiceController','destroy']);
 
 // CSRF
 $router->get('/api/csrf-token', ['AuthController', 'apiCsrf']);

@@ -2,7 +2,8 @@
 const App = {
   // Configuration
   config: {
-    baseUrl: "/Sherbime/backend/public",
+    baseUrl: "http://localhost/Sherbime/backend/public/index.php?route=",
+
     endpoints: {
       login: "/api/login",
       register: "/api/register",
@@ -19,11 +20,11 @@ const App = {
   csrfToken: null,
 
   // Initialize the application
-  init() {
+  async init() {
     this.checkAuth();
     this.initNavigation();
     this.initFlashMessages();
-    this.getCsrfToken();
+    await App.getCsrfToken();
   },
 
   // Check if user is authenticated
@@ -47,12 +48,12 @@ const App = {
       });
       if (r.ok) {
         const d = await r.json();
-        // accept several key names to be safe
         this.csrfToken = d.token || d.csrf || d.csrf_token || null;
       }
     } catch (e) {
       console.error("Failed to get CSRF:", e);
     }
+    return this.csrfToken;
   },
 
   // Initialize navigation
@@ -126,101 +127,96 @@ const App = {
 
   // Make authenticated API request
   async apiRequest(url, options = {}) {
+    const method = (options.method || "GET").toUpperCase();
+    const isWrite = method !== "GET" && method !== "HEAD";
+
+    if (isWrite && !this.csrfToken) {
+      await this.getCsrfToken();
+    }
+
     const isFormData = options.body instanceof FormData;
-    const defaultOptions = {
-      credentials: "include",
-      headers: {
-        "X-Requested-With": "XMLHttpRequest",
-        ...(isFormData ? {} : { "Content-Type": "application/json" }),
-      },
+    const defaultHeaders = {
+      "X-Requested-With": "XMLHttpRequest",
+      ...(isFormData ? {} : { "Content-Type": "application/json" }),
+      ...(isWrite && this.csrfToken ? { "X-CSRF-Token": this.csrfToken } : {}),
     };
 
-    // Add CSRF token to POST-like requests
-    const method = (options.method || "GET").toUpperCase();
-    if (
-      (method === "POST" ||
-        method === "PUT" ||
-        method === "PATCH" ||
-        method === "DELETE") &&
-      this.csrfToken
-    ) {
-      if (isFormData) {
-        options.body.append("csrf", this.csrfToken);
-      } else {
-        const bodyObj = JSON.parse(options.body || "{}");
-        bodyObj.csrf = this.csrfToken;
-        options.body = JSON.stringify(bodyObj);
-      }
-    }
+    // TEMP DEBUG – remove later
+    if (isWrite) console.log("Sending X-CSRF-Token:", this.csrfToken);
 
     const response = await fetch(`${this.config.baseUrl}${url}`, {
-      ...defaultOptions,
+      credentials: "include",
       ...options,
-      headers: { ...defaultOptions.headers, ...(options.headers || {}) },
+      headers: { ...defaultHeaders, ...(options.headers || {}) },
     });
 
-    if (response.status === 401) {
-      this.logout();
-      window.location.href = "login.html";
-      return null;
-    }
     return response;
   },
-
-  // Login user (use API endpoint)
+  // Login user
   async login(credentials) {
     try {
+      await this.getCsrfToken();
       const response = await this.apiRequest(this.config.endpoints.login, {
         method: "POST",
         body: JSON.stringify(credentials),
       });
-      if (response && response.ok) {
-        const data = await response.json();
-        if (data.success) {
-          this.user = data.user;
-          localStorage.setItem("user", JSON.stringify(data.user));
-          this.updateNavigation();
-          return { success: true };
-        }
-        return {
-          success: false,
-          errors: data.errors || { general: "Login failed" },
-        };
+
+      if (!response) {
+        return { success: false, errors: { general: "Network error" } };
       }
-      return { success: false, errors: { general: "Network error" } };
+
+      const data = await this.parseJSON(response);
+
+      if (response.ok && data.success) {
+        this.user = data.user;
+        localStorage.setItem("user", JSON.stringify(data.user));
+        this.updateNavigation();
+        return { success: true };
+      }
+
+      return {
+        success: false,
+        errors: data?.errors || { general: data?.error || "Login failed" },
+      };
     } catch (error) {
       console.error("Login error:", error);
       return { success: false, errors: { general: "An error occurred" } };
     }
   },
 
-  // Register user (use API endpoint)
+  // Register user
+  // Register user
   async register(userData) {
     try {
+      await this.getCsrfToken();
       const response = await this.apiRequest(this.config.endpoints.register, {
         method: "POST",
         body: JSON.stringify(userData),
       });
-      if (response && response.ok) {
-        const data = await response.json();
-        if (data.success) {
-          this.user = data.user;
-          localStorage.setItem("user", JSON.stringify(data.user));
-          this.updateNavigation();
-          return { success: true };
-        }
-        return {
-          success: false,
-          errors: data.errors || { general: "Registration failed" },
-        };
+
+      if (!response) {
+        return { success: false, errors: { general: "Network error" } };
       }
-      return { success: false, errors: { general: "Network error" } };
-    } catch (error) {
-      console.error("Registration error:", error);
+
+      const data = await this.parseJSON(response);
+
+      if (response.ok && data.success) {
+        this.user = data.user;
+        localStorage.setItem("user", JSON.stringify(data.user));
+        this.updateNavigation();
+        return { success: true };
+      }
+
+      return {
+        success: false,
+        errors: data?.errors || {
+          general: data?.error || "Registration failed",
+        },
+      };
+    } catch {
       return { success: false, errors: { general: "An error occurred" } };
     }
   },
-
   // Logout user (use API endpoint)
   async logout() {
     try {
@@ -244,15 +240,25 @@ const App = {
   },
 
   formatPrice(min, max) {
-    if (min && max) return `€${min} - €${max}`;
-    if (min) return `Nga €${min}`;
-    if (max) return `Deri €${max}`;
+    const fmt = new Intl.NumberFormat("sq-AL", {
+      style: "currency",
+      currency: "EUR",
+      maximumFractionDigits: 2,
+    });
+    const hasMin = min !== null && min !== undefined;
+    const hasMax = max !== null && max !== undefined;
+    if (hasMin && hasMax) return `${fmt.format(min)} - ${fmt.format(max)}`;
+    if (hasMin) return `Nga ${fmt.format(min)}`;
+    if (hasMax) return `Deri ${fmt.format(max)}`;
     return "Çmimi i negociueshëm";
   },
-
   formatDate(dateString) {
-    const date = new Date(dateString);
-    return date.toLocaleDateString("sq-AL");
+    const d = new Date(dateString);
+    return new Intl.DateTimeFormat("sq-AL", {
+      year: "numeric",
+      month: "short",
+      day: "2-digit",
+    }).format(d);
   },
 
   // Form validation helpers
@@ -271,19 +277,16 @@ const App = {
 
   // Show form errors
   showFormErrors(errors) {
-    document.querySelectorAll(".error-message").forEach((el) => {
-      el.classList.remove("show");
-      el.textContent = "";
-    });
-    Object.keys(errors).forEach((field) => {
-      const errorElement = document.getElementById(`${field}-error`);
-      if (errorElement) {
-        errorElement.textContent = errors[field];
-        errorElement.classList.add("show");
+    this.clearFormErrors();
+    Object.entries(errors).forEach(([field, value]) => {
+      const msg = Array.isArray(value) ? value.join(", ") : value;
+      const el = document.getElementById(`${field}-error`);
+      if (el) {
+        el.textContent = msg;
+        el.classList.add("show");
       }
     });
   },
-
   // Clear form errors
   clearFormErrors() {
     document.querySelectorAll(".error-message").forEach((el) => {
