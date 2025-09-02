@@ -1,0 +1,24 @@
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/dist/
+frontend/build/
+
+# PHP / Composer
+backend/vendor/
+
+# Config / secrets
+backend/config/config.php
+.env
+*.env
+
+# Logs / uploads
+backend/logs/
+backend/public/assets/uploads/
+*.log
+
+# IDE / OS junk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
