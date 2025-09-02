@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="sq">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Detajet e Shërbimit - Shërbime</title>
+    <link rel="stylesheet" href="assets/css/style.css" />
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  </head>
+  <body>
+    <!-- Navigation -->
+    <nav class="navbar">
+      <div class="nav-container">
+        <div class="nav-brand">
+          <a href="/" class="brand-link">Shërbime</a>
+        </div>
+        <div class="nav-menu" id="nav-menu">
+          <a href="/" class="nav-link">Kreu</a>
+          <a href="services.html" class="nav-link">Shërbimet</a>
+          <div class="nav-auth" id="nav-auth">
+            <!-- Auth links will be populated by JavaScript -->
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Flash Messages -->
+    <div id="flash-messages"></div>
+
+    <!-- Service Detail Section -->
+    <section class="service-detail-section">
+      <div class="container">
+        <div id="service-detail-content">
+          <!-- Service details will be populated by JavaScript -->
+        </div>
+
+        <!-- Loading -->
+        <div id="loading" class="loading">
+          <div class="spinner"></div>
+          <p>Duke ngarkuar...</p>
+        </div>
+      </div>
+    </section>
+
+    <script src="assets/js/app.js"></script>
+    <script>
+      let serviceId = null;
+      let service = null;
+
+      document.addEventListener("DOMContentLoaded", () => {
+        // Get service ID from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        serviceId = urlParams.get("id");
+
+        if (!serviceId) {
+          App.showFlash("Shërbimi nuk u gjet", "error");
+          window.location.href = "services.html";
+          return;
+        }
+
+        loadServiceDetail();
+      });
+
+      // Load service details
+      async function loadServiceDetail() {
+        const loading = document.getElementById("loading");
+        const content = document.getElementById("service-detail-content");
+
+        loading.style.display = "block";
+        content.style.display = "none";
+
+        try {
+          const response = await App.apiRequest(`/services/${serviceId}`);
+
+          if (response && response.ok) {
+            const data = await response.json();
+            if (data.service) {
+              service = data.service;
+              displayServiceDetail();
+            } else {
+              throw new Error("Service not found");
+            }
+          } else {
+            throw new Error("Failed to load service");
+          }
+        } catch (error) {
+          console.error("Failed to load service:", error);
+          App.showFlash("Shërbimi nuk u gjet", "error");
+          setTimeout(() => {
+            window.location.href = "services.html";
+          }, 2000);
+        } finally {
+          loading.style.display = "none";
+        }
+      }
+
+      // Display service details
+      function displayServiceDetail() {
+        const content = document.getElementById("service-detail-content");
+        const isOwner = App.user && App.user.id == service.user_id;
+
+        content.innerHTML = `
+                <div class="service-detail-card">
+                    <div class="service-detail-header">
+                        <h1>${App.escapeHtml(service.title)}</h1>
+                        <div class="service-detail-meta">
+                            <span class="service-category">${App.escapeHtml(
+                              service.category_name || "Kategori"
+                            )}</span>
+                            <span class="service-location">📍 ${App.escapeHtml(
+                              service.city
+                            )}</span>
+                            <span class="service-price">${App.formatPrice(
+                              service.price_min,
+                              service.price_max
+                            )}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="service-detail-body">
+                        <h3>Përshkrimi</h3>
+                        <div class="service-description">
+                            ${App.escapeHtml(service.description).replace(
+                              /\n/g,
+                              "<br>"
+                            )}
+                        </div>
+                        
+                        <div class="service-provider-info">
+                            <h3>Ofrues i Shërbimit</h3>
+                            <p><strong>Emri:</strong> ${App.escapeHtml(
+                              service.user_name || "Përdorues"
+                            )}</p>
+                            <p><strong>Data e publikimit:</strong> ${App.formatDate(
+                              service.created_at
+                            )}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="service-detail-actions">
+                        <a href="services.html" class="btn btn-outline">Kthehu te Shërbimet</a>
+                        ${
+                          isOwner
+                            ? `
+                            <a href="create-service.html?id=${service.id}" class="btn btn-primary">Ndrysho</a>
+                            <button class="btn btn-danger" onclick="confirmDelete()">Fshi</button>
+                        `
+                            : ""
+                        }
+                    </div>
+                </div>
+            `;
+
+        content.style.display = "block";
+      }
+
+      // Confirm delete
+      function confirmDelete() {
+        if (
+          confirm(
+            "Je i sigurt që dëshiron të fshish këtë shërbim? Ky veprim nuk mund të zhbëhet."
+          )
+        ) {
+          deleteService();
+        }
+      }
+
+      // Delete service
+      async function deleteService() {
+        try {
+          const response = await App.apiRequest(
+            `/services/${serviceId}/delete`,
+            {
+              method: "POST",
+            }
+          );
+
+          if (response && response.ok) {
+            const data = await response.json();
+
+            if (data.success) {
+              App.showFlash("Shërbimi u fshi me sukses!", "success");
+              setTimeout(() => {
+                window.location.href = "my-services.html";
+              }, 1000);
+            } else {
+              App.showFlash(
+                data.message || "Gabim në fshirjen e shërbimit",
+                "error"
+              );
+            }
+          } else {
+            throw new Error("Failed to delete service");
+          }
+        } catch (error) {
+          console.error("Delete service error:", error);
+          App.showFlash("Ndodhi një gabim. Provo përsëri.", "error");
+        }
+      }
+    </script>
+
+    <style>
+      .service-detail-section {
+        padding: 2rem 0;
+        background: var(--bg-secondary);
+        min-height: calc(100vh - 80px);
+      }
+
+      .service-detail-card {
+        background: var(--bg-primary);
+        border-radius: var(--radius-xl);
+        box-shadow: var(--shadow-lg);
+        overflow: hidden;
+        max-width: 800px;
+        margin: 0 auto;
+      }
+
+      .service-detail-header {
+        padding: 2rem;
+        border-bottom: 1px solid var(--border-light);
+      }
+
+      .service-detail-header h1 {
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: 1rem;
+        color: var(--text-primary);
+      }
+
+      .service-detail-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+      }
+
+      .service-price {
+        font-weight: 600;
+        color: var(--primary-color);
+        font-size: 1rem;
+      }
+
+      .service-detail-body {
+        padding: 2rem;
+      }
+
+      .service-detail-body h3 {
+        font-size: 1.25rem;
+        font-weight: 600;
+        margin-bottom: 1rem;
+        color: var(--text-primary);
+      }
+
+      .service-description {
+        line-height: 1.6;
+        color: var(--text-secondary);
+        margin-bottom: 2rem;
+      }
+
+      .service-provider-info {
+        background: var(--bg-muted);
+        padding: 1.5rem;
+        border-radius: var(--radius-md);
+      }
+
+      .service-provider-info p {
+        margin-bottom: 0.5rem;
+        color: var(--text-secondary);
+      }
+
+      .service-detail-actions {
+        padding: 2rem;
+        border-top: 1px solid var(--border-light);
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+      }
+
+      @media (max-width: 768px) {
+        .service-detail-meta {
+          flex-direction: column;
+          gap: 0.5rem;
+        }
+
+        .service-detail-actions {
+          flex-direction: column;
+        }
+      }
+    </style>
+  </body>
+</html>

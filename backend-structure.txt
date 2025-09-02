@@ -1,0 +1,59 @@
+Folder PATH listing
+Volume serial number is 266D-C0B1
+C:\XAMPP\HTDOCS\SHERBIME\BACKEND
+|   structure.txt
+|   
++---api
+|       auth.php
+|       categories.php
+|       csrf.php
+|       
++---config
+|       config.php
+|       
++---logs
+|       app.log
+|       
++---public
+|   |   .htaccess.txt
+|   |   index.php
+|   |   
+|   \---assets
++---src
+|   |   App.php
+|   |   Db.php
+|   |   Router.php
+|   |   
+|   +---Controllers
+|   |       AuthController.php
+|   |       HomeController.php
+|   |       ServiceController.php
+|   |       
+|   +---Helpers
+|   |   |   Csrf.php
+|   |   |   Response.php
+|   |   |   
+|   |   \---.qodo
+|   +---Middleware
+|   |       AuthRequired.php
+|   |       Role.php
+|   |       
+|   \---Models
+|           Category.php
+|           Service.php
+|           User.php
+|           
+\---Views
+    |   layout.php
+    |   
+    +---auth
+    |       login.php
+    |       register.php
+    |       
+    \---services
+            create.php
+            edit.php
+            list.php
+            my_services.php
+            show.php
+            

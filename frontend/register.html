@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="sq">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Regjistrohu - Shërbime</title>
+    <link rel="stylesheet" href="assets/css/style.css" />
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  </head>
+  <body>
+    <!-- Navigation -->
+    <nav class="navbar">
+      <div class="nav-container">
+        <div class="nav-brand">
+          <a href="/" class="brand-link">Shërbime</a>
+        </div>
+        <div class="nav-menu">
+          <a href="/" class="nav-link">Kreu</a>
+          <a href="services.html" class="nav-link">Shërbimet</a>
+          <a href="login.html" class="nav-link">Hyr</a>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Flash Messages -->
+    <div id="flash-messages"></div>
+
+    <!-- Register Form -->
+    <section class="auth-section">
+      <div class="container">
+        <div class="auth-container">
+          <div class="auth-card">
+            <h1 class="auth-title">Krijo Llogari</h1>
+            <p class="auth-subtitle">
+              Bashkohu me mijëra profesionistë dhe fillo të ofresh shërbimet e
+              tua.
+            </p>
+
+            <form id="register-form" class="auth-form">
+              <div class="form-group">
+                <label for="name">Emri i Plotë</label>
+                <input type="text" id="name" name="name" required />
+                <div class="error-message" id="name-error"></div>
+              </div>
+
+              <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" required />
+                <div class="error-message" id="email-error"></div>
+              </div>
+
+              <div class="form-group">
+                <label for="password">Fjalëkalimi</label>
+                <input type="password" id="password" name="password" required />
+                <div class="error-message" id="password-error"></div>
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-full">
+                Krijo Llogari
+              </button>
+            </form>
+
+            <div class="auth-footer">
+              <p>Ke llogari? <a href="login.html">Hyr këtu</a></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <script src="assets/js/app.js" defer></script>
+    <script src="assets/js/auth.js" defer></script>
+  </body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="sq">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Shërbimet - Shërbime</title>
+    <link rel="stylesheet" href="assets/css/style.css" />
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  </head>
+  <body>
+    <!-- Navigation -->
+    <nav class="navbar">
+      <div class="nav-container">
+        <div class="nav-brand">
+          <a href="/" class="brand-link">Shërbime</a>
+        </div>
+        <div class="nav-menu" id="nav-menu">
+          <a href="/" class="nav-link">Kreu</a>
+          <a href="services.html" class="nav-link active">Shërbimet</a>
+          <div class="nav-auth" id="nav-auth">
+            <!-- Auth links will be populated by JavaScript -->
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Flash Messages -->
+    <div id="flash-messages"></div>
+
+    <!-- Services Section -->
+    <section class="services-section">
+      <div class="container">
+        <div class="services-header">
+          <h1>Shërbimet</h1>
+          <p>Gjej shërbimin që kërkon ose ofro shërbimet e tua</p>
+        </div>
+
+        <!-- Search and Filters -->
+        <div class="search-filters">
+          <div class="search-bar">
+            <input
+              type="text"
+              id="search-query"
+              placeholder="Kërko shërbime..."
+            />
+            <button type="button" id="search-btn" class="btn btn-primary">
+              Kërko
+            </button>
+          </div>
+
+          <div class="filters">
+            <select id="category-filter">
+              <option value="">Të gjitha kategoritë</option>
+              <!-- Categories will be populated by JavaScript -->
+            </select>
+
+            <input type="text" id="city-filter" placeholder="Qyteti" />
+
+            <div class="price-filters">
+              <input type="number" id="price-min" placeholder="Çmimi min" />
+              <input type="number" id="price-max" placeholder="Çmimi max" />
+            </div>
+
+            <button type="button" id="filter-btn" class="btn btn-outline">
+              Filtro
+            </button>
+            <button type="button" id="clear-filters" class="btn btn-text">
+              Pastro
+            </button>
+          </div>
+        </div>
+
+        <!-- Services Grid -->
+        <div class="services-grid" id="services-grid">
+          <!-- Services will be populated by JavaScript -->
+        </div>
+
+        <!-- Loading -->
+        <div id="loading" class="loading" style="display: none">
+          <div class="spinner"></div>
+          <p>Duke ngarkuar...</p>
+        </div>
+
+        <!-- No Results -->
+        <div id="no-results" class="no-results" style="display: none">
+          <h3>Nuk u gjetën shërbime</h3>
+          <p>Provo të ndryshosh kriteret e kërkimit.</p>
+        </div>
+      </div>
+    </section>
+
+    <script src="assets/js/app.js"></script>
+    <script src="assets/js/services.js"></script>
+  </body>
+</html>

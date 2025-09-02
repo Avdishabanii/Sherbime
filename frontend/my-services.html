@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="sq">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Shërbimet e Mia - Shërbime</title>
+    <link rel="stylesheet" href="assets/css/style.css" />
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  </head>
+  <body>
+    <!-- Navigation -->
+    <nav class="navbar">
+      <div class="nav-container">
+        <div class="nav-brand">
+          <a href="/" class="brand-link">Shërbime</a>
+        </div>
+        <div class="nav-menu" id="nav-menu">
+          <a href="/" class="nav-link">Kreu</a>
+          <a href="services.html" class="nav-link">Shërbimet</a>
+          <div class="nav-auth" id="nav-auth">
+            <!-- Auth links will be populated by JavaScript -->
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Flash Messages -->
+    <div id="flash-messages"></div>
+
+    <!-- My Services Section -->
+    <section class="my-services-section">
+      <div class="container">
+        <div class="section-header">
+          <h1>Shërbimet e Mia</h1>
+          <a href="create-service.html" class="btn btn-primary"
+            >Shto Shërbim të Ri</a
+          >
+        </div>
+
+        <!-- Services Table -->
+        <div class="table-container">
+          <table class="services-table" id="my-services-table">
+            <thead>
+              <tr>
+                <th>Titulli</th>
+                <th>Kategoria</th>
+                <th>Qyteti</th>
+                <th>Çmimi</th>
+                <th>Statusi</th>
+                <th>Veprimet</th>
+              </tr>
+            </thead>
+            <tbody id="my-services-tbody">
+              <!-- Services will be populated by JavaScript -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Loading -->
+        <div id="loading" class="loading" style="display: none">
+          <div class="spinner"></div>
+          <p>Duke ngarkuar...</p>
+        </div>
+
+        <!-- No Services -->
+        <div id="no-services" class="no-results" style="display: none">
+          <h3>Nuk ke shërbime të publikuara</h3>
+          <p>Fillo duke shtuar shërbimin e parë.</p>
+          <a href="create-service.html" class="btn btn-primary">Shto Shërbim</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="delete-modal" class="modal" style="display: none">
+      <div class="modal-content">
+        <h3>Konfirmo Fshirjen</h3>
+        <p>
+          Je i sigurt që dëshiron të fshish këtë shërbim? Ky veprim nuk mund të
+          zhbëhet.
+        </p>
+        <div class="modal-actions">
+          <button id="confirm-delete" class="btn btn-danger">Fshi</button>
+          <button id="cancel-delete" class="btn btn-outline">Anulo</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="assets/js/app.js"></script>
+    <script src="assets/js/my-services.js"></script>
+  </body>
+</html>

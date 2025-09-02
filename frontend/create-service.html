@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="sq">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Shto Shërbim - Shërbime</title>
+    <link rel="stylesheet" href="assets/css/style.css" />
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  </head>
+  <body>
+    <!-- Navigation -->
+    <nav class="navbar">
+      <div class="nav-container">
+        <div class="nav-brand">
+          <a href="/" class="brand-link">Shërbime</a>
+        </div>
+        <div class="nav-menu" id="nav-menu">
+          <a href="/" class="nav-link">Kreu</a>
+          <a href="services.html" class="nav-link">Shërbimet</a>
+          <div class="nav-auth" id="nav-auth">
+            <!-- Auth links will be populated by JavaScript -->
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Flash Messages -->
+    <div id="flash-messages"></div>
+
+    <!-- Create Service Form -->
+    <section class="form-section">
+      <div class="container">
+        <div class="form-container">
+          <div class="form-header">
+            <h1>Shto Shërbim të Ri</h1>
+            <p>Plotëso të dhënat për të publikuar shërbimin tënd</p>
+          </div>
+
+          <form id="create-service-form" class="service-form">
+            <div class="form-group">
+              <label for="title">Titulli i Shërbimit *</label>
+              <input type="text" id="title" name="title" required />
+              <div class="error-message" id="title-error"></div>
+            </div>
+
+            <div class="form-group">
+              <label for="category_id">Kategoria *</label>
+              <select id="category_id" name="category_id" required>
+                <option value="">Zgjidh kategorinë</option>
+                <!-- Categories will be populated by JavaScript -->
+              </select>
+              <div class="error-message" id="category_id-error"></div>
+            </div>
+
+            <div class="form-group">
+              <label for="description">Përshkrimi *</label>
+              <textarea
+                id="description"
+                name="description"
+                rows="5"
+                required
+              ></textarea>
+              <div class="error-message" id="description-error"></div>
+            </div>
+
+            <div class="form-group">
+              <label for="city">Qyteti *</label>
+              <input type="text" id="city" name="city" required />
+              <div class="error-message" id="city-error"></div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="price_min">Çmimi Minimal (€)</label>
+                <input
+                  type="number"
+                  id="price_min"
+                  name="price_min"
+                  min="0"
+                  step="0.01"
+                />
+                <div class="error-message" id="price_min-error"></div>
+              </div>
+
+              <div class="form-group">
+                <label for="price_max">Çmimi Maksimal (€)</label>
+                <input
+                  type="number"
+                  id="price_max"
+                  name="price_max"
+                  min="0"
+                  step="0.01"
+                />
+                <div class="error-message" id="price_max-error"></div>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">
+                Publiko Shërbimin
+              </button>
+              <a href="services.html" class="btn btn-outline">Anulo</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <script src="assets/js/app.js"></script>
+    <script src="assets/js/service-form.js"></script>
+  </body>
+</html>
